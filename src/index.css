@@ -1,0 +1,96 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg-deep: #010611;
+  --color-bg-card: #081222;
+  --color-bg-light: #101c30;
+  --color-bg-bright: #1d2e4a;
+  --color-accent-cyan: #00f0ff;
+  --color-accent-green: #00ffaa;
+  --color-accent-yellow: #fdd835;
+  --color-accent-red: #ff3366;
+  --color-accent-purple: #b533ff;
+  --color-text-main: #a9b5c7;
+  --color-text-heading: #ffffff;
+  --color-text-slate: #7a8a9e;
+}
+
+@layer base {
+  body {
+    @apply bg-bg-deep text-text-main font-sans antialiased;
+  }
+  h1, h2, h3, h4, h5 {
+    @apply text-text-heading font-bold tracking-tight;
+  }
+}
+
+@keyframes scanline {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(1000%); }
+}
+
+.scanline {
+  animation: scanline 4s linear infinite;
+}
+
+/* Spark AI — KaTeX in dark theme */
+.spark-markdown .katex {
+  color: #e8eef8;
+  font-size: 1.05em;
+}
+.spark-markdown .katex-display {
+  margin: 0.75rem 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.spark-markdown h1,
+.spark-markdown h2,
+.spark-markdown h3 {
+  color: #fff;
+  font-weight: 700;
+  margin: 0.75rem 0 0.35rem;
+}
+.spark-markdown p {
+  margin: 0.5rem 0;
+}
+.spark-markdown ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+  margin: 0.5rem 0;
+}
+.spark-markdown ol {
+  list-style: decimal;
+  padding-left: 1.25rem;
+  margin: 0.5rem 0;
+}
+.spark-markdown li {
+  margin: 0.2rem 0;
+}
+.spark-markdown strong {
+  color: #fff;
+}
+.spark-markdown code {
+  color: #00f0ff;
+  background: #010611;
+  padding: 0.1rem 0.35rem;
+  border-radius: 0.25rem;
+  font-size: 0.85em;
+}
+.spark-markdown pre {
+  background: #010611;
+  border: 1px solid rgba(0, 240, 255, 0.1);
+  border-radius: 0.5rem;
+  padding: 0.75rem;
+  overflow-x: auto;
+  margin: 0.5rem 0;
+}
+.spark-markdown pre code {
+  background: transparent;
+  padding: 0;
+}
+.spark-markdown blockquote {
+  border-left: 4px solid #00f0ff;
+  padding-left: 1rem;
+  color: #7a8a9e;
+  margin: 0.5rem 0;
+}
