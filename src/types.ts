@@ -1,22 +1,24 @@
 export type Role = 'teacher' | 'student';
+export type SubjectStream = 'sciences' | 'commercials' | 'arts';
+export type Curriculum = 'cambridge' | 'zimsec';
 
 export interface StudentSubject {
   id: string;
-  studentId: number;
+  studentId: number | string;
   subjectName: string;
   syllabusCode: string;
 }
 
 export interface User {
-  id: number;
+  id: number; 
   name: string;
   email: string;
-  pass: string;
+  pass: string; // <-- Added missing password field!
   role: Role;
   progress: Record<string, boolean>;
   subject?: string;
   code?: string;
-  students?: number[];
+  students?: string[];
   form?: string;
   teacherId?: number;
   subjects?: StudentSubject[];

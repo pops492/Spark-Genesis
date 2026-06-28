@@ -76,7 +76,7 @@ import {
 } from './lib/stats';
 
 // --- Initialization ---
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || "" });
+const ai = new GoogleGenAI({ apiKey: import.meta.env.VITE_GEMINI_API_KEY || "" });
 
 const SUBJECT_ICONS: Record<string, typeof Brain> = {
   Mathematics: Brain,
@@ -320,6 +320,8 @@ function RegisterView({ role, setRole, db, onRegister, setView }: {
     code: '',
     form: 'Form 1'
   });
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
 
   const [subjectSelections, setSubjectSelections] = useState<
     Record<string, { enabled: boolean; syllabusCode: string }>
@@ -345,68 +347,87 @@ function RegisterView({ role, setRole, db, onRegister, setView }: {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (db.find(u => u.email === formData.email)) {
-      alert("Node already registered.");
-      return;
-    }
+    if (submitting) return;  // ← Safety guard: if already submitting, stop right here!
 
-    const newUser: User = {
-      id: Date.now(),
-      name: formData.name,
-      email: formData.email,
-      pass: formData.pass,
-      role: role,
-      progress: {},
-    };
+    setSubmitting(true);
+    setSubmitError('');
 
-    let studentSubjects: { subjectName: string; syllabusCode: string }[] | undefined;
-
-    if (role === 'teacher') {
-      newUser.subject = formData.subject;
-      newUser.code = 'ZIM-' + Math.floor(1000 + Math.random() * 8999);
-      newUser.students = [];
-      alert(`Educator Node Initialized. Classroom Code: ${newUser.code}`);
-    } else {
-      const accessCode = formData.code.trim().toUpperCase();
-      const classroom = await fetchClassByCode(accessCode);
-
-      studentSubjects = Object.entries(subjectSelections)
-        .filter(([, v]) => v.enabled)
-        .map(([subjectName, v]) => ({
-          subjectName,
-          syllabusCode: v.syllabusCode.trim(),
-        }));
-
-      if (classroom) {
-        newUser.teacherId = classroom.teacherId;
-        newUser.form = classroom.formLevel;
-        if (!studentSubjects.some((s) => s.subjectName === classroom.name)) {
-          studentSubjects.push({
-            subjectName: classroom.name,
-            syllabusCode: accessCode || classroom.code,
-          });
-        }
-      } else {
-        newUser.form = formData.form;
-        const teacher = db.find(u => u.role === 'teacher' && u.code === accessCode);
-        if (teacher) {
-          newUser.teacherId = teacher.id;
-        } else if (accessCode) {
-          alert("Class or teacher code not found. You can still register with your selected subjects.");
-        }
-      }
-
-      if (studentSubjects.length === 0) {
-        alert("Please select at least one subject for your combination.");
+    try {
+      // Check for duplicate email locally
+      if (db.find(u => u.email === formData.email)) {
+        setSubmitError('An account with this email already exists.');
+        setSubmitting(false);
         return;
       }
 
-      newUser.subject = studentSubjects[0].subjectName;
-    }
+      const newUser: User = {
+        id: Date.now(),
+        name: formData.name,
+        email: formData.email,
+        pass: formData.pass,
+        role: role,
+        progress: {},
+      };
 
-    await onRegister(newUser, studentSubjects);
-    setView('login');
+      let studentSubjects: { subjectName: string; syllabusCode: string }[] | undefined;
+
+      if (role === 'teacher') {
+        newUser.subject = formData.subject;
+        newUser.code = 'ZIM-' + Math.floor(1000 + Math.random() * 8999);
+        newUser.students = [];
+        alert(`Educator Node Initialized. Classroom Code: ${newUser.code}`);
+      } else {
+        const accessCode = formData.code.trim().toUpperCase();
+        const classroom = await fetchClassByCode(accessCode);
+
+        studentSubjects = Object.entries(subjectSelections)
+          .filter(([, v]) => v.enabled)
+          .map(([subjectName, v]) => ({
+            subjectName,
+            syllabusCode: v.syllabusCode.trim(),
+          }));
+
+        if (classroom) {
+          newUser.teacherId = classroom.teacherId;
+          newUser.form = classroom.formLevel;
+          if (!studentSubjects.some((s) => s.subjectName === classroom.name)) {
+            studentSubjects.push({
+              subjectName: classroom.name,
+              syllabusCode: accessCode || classroom.code,
+            });
+          }
+        } else {
+          newUser.form = formData.form;
+          const teacher = db.find(u => u.role === 'teacher' && u.code === accessCode);
+          if (teacher) {
+            newUser.teacherId = teacher.id;
+          } else if (accessCode) {
+            alert("Class or teacher code not found. You can still register with your selected subjects.");
+          }
+        }
+
+        if (studentSubjects.length === 0) {
+          alert("Please select at least one subject for your combination.");
+          setSubmitting(false);
+          return;
+        }
+
+        newUser.subject = studentSubjects[0].subjectName;
+      }
+
+      // Call your registration function with the complete User object
+      await onRegister(newUser, studentSubjects);
+
+      // If successful, take them back to the login view
+      setView('login');
+    } catch (err: any) {
+      setSubmitError(err.message ?? 'Registration failed. Please try again.');
+    } finally {
+      setSubmitting(false);  // ← Turn off the lock when completely finished
+    }
   };
+
+
 
   return (
     <motion.section 
@@ -557,24 +578,41 @@ function RegisterView({ role, setRole, db, onRegister, setView }: {
             </>
           )}
 
-          <button 
+          
+          <button
             type="submit"
-            className="w-full py-4 bg-accent-cyan text-bg-deep font-bold uppercase tracking-widest rounded-lg hover:bg-accent-cyan/80 transition-all mt-4"
+            disabled={submitting}
+            className={cn(
+              'w-full py-4 bg-accent-cyan text-bg-deep font-bold rounded-xl transition-all',
+              submitting && 'opacity-60 cursor-not-allowed'  // Makes the button look faded when clicked
+            )}
           >
-            Initialize Profile
+            {/* Changes the button text from "Initialize Profile" to "Initializing..." dynamically */}
+            {submitting ? 'Initializing...' : 'Initialize Profile'}
           </button>
+
+          {/* If an error happens, this prints it cleanly below the button */}
+          {submitError && (
+            <p className="text-accent-red text-sm text-center mt-2">{submitError}</p>
+          )}
         </form>
       </div>
     </motion.section>
   );
 }
 
-function LoginView({ db, setCurrentUser, setView, setActiveTab }: { 
+function LoginView({ 
+  db, 
+  setCurrentUser, 
+  setView, 
+  setActiveTab 
+}: { 
   db: User[], 
   setCurrentUser: (u: User) => void, 
   setView: (v: any) => void,
   setActiveTab: (t: string) => void
 }) {
+  // ... rest of your component
   const [email, setEmail] = useState('');
   const [pass, setPass] = useState('');
 
@@ -995,7 +1033,7 @@ function StudentSubjectsDashboard({
                 user={user}
                 subjectName={entry.subjectName}
                 syllabusCode={entry.syllabusCode}
-                color={meta.color}
+                color={meta.color || 'text-accent-cyan'}
                 icon={SUBJECT_ICONS[entry.subjectName] ?? Brain}
                 description={meta.desc}
                 onToggleTopic={toggleTopic}
@@ -1594,7 +1632,7 @@ function SyllabusTab({
                   user={user}
                   subjectName={entry.subjectName}
                   syllabusCode={entry.syllabusCode}
-                  color={meta.color}
+                  color={meta.color || 'text-accent-cyan'}
                   icon={SUBJECT_ICONS[entry.subjectName] ?? Brain}
                   onToggleTopic={toggleTopic}
                   togglingTopic={togglingTopic}
